@@ -2124,6 +2124,39 @@ TEST(Core_SolvePoly, invalid_inputs)
     EXPECT_THROW(cv::solvePoly(zeroPoly, r), cv::Exception);
 }
 
+TEST(Core_SolvePoly, unsupported_depths)
+{
+    // x^2 - 2 = 0: roots stored in an integer, boolean or 8-bit float matrix would be truncated
+    const Mat coefs32f = Mat_<float>({1, 3}, {-2.f, 0.f, 1.f});
+    const int depths[] = { CV_8U, CV_8S, CV_16U, CV_16S, CV_32S, CV_Bool, CV_64U, CV_64S, CV_32U,
+                           CV_8F_E4M3FN, CV_8F_E4M3FNUZ };
+    for (int depth : depths)
+    {
+        SCOPED_TRACE(depthToString(depth));
+        Mat coefs, r;
+        coefs32f.convertTo(coefs, depth);
+        EXPECT_THROW(cv::solvePoly(coefs, r), cv::Exception);
+    }
+}
+
+TEST(Core_SolvePoly, half_float_depths)
+{
+    // x^2 - 4 = 0, roots: 2, -2
+    const Mat coefs32f = Mat_<float>({1, 3}, {-4.f, 0.f, 1.f});
+    const int depths[] = { CV_16F, CV_16BF };
+    for (int depth : depths)
+    {
+        SCOPED_TRACE(depthToString(depth));
+        Mat coefs, r, r32f;
+        coefs32f.convertTo(coefs, depth);
+        cv::solvePoly(coefs, r);
+        ASSERT_EQ(CV_MAKETYPE(depth, 2), r.type());
+        r.convertTo(r32f, CV_32F);
+        checkRoot<float>(r32f, 2, 0);
+        checkRoot<float>(r32f, -2, 0);
+    }
+}
+
 class Core_PhaseTest : public cvtest::BaseTest
 {
     int t;

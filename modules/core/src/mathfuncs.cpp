@@ -1578,7 +1578,9 @@ double cv::solvePoly( InputArray _coeffs0, OutputArray _roots0, int maxIters )
     int ctype = _coeffs0.type();
     int cdepth = CV_MAT_DEPTH(ctype);
 
-    CV_Assert( CV_MAT_DEPTH(ctype) >= CV_32F && CV_MAT_CN(ctype) <= 2 );
+    CV_CheckDepth(cdepth, cdepth == CV_32F || cdepth == CV_64F || cdepth == CV_16F || cdepth == CV_16BF,
+                  "solvePoly supports CV_32F, CV_64F, CV_16F and CV_16BF coefficients");
+    CV_Assert( CV_MAT_CN(ctype) <= 2 );
     CV_Assert( (coeffs0.rows == 1 || coeffs0.cols == 1) && coeffs0.total() >= 2 );
 
     int n0 = coeffs0.cols + coeffs0.rows - 2, n = n0;
